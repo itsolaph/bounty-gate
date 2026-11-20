@@ -1,0 +1,7 @@
+node_modules/
+.secrets/
+*.log
+spike/sdkjs/
+spike/web3id/
+spike/s1_start_url.txt
+spike/s1_page.html

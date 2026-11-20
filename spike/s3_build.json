@@ -1,0 +1,23 @@
+{
+  "network": "testnet",
+  "contract_address": {
+    "index": 12802,
+    "subindex": 0
+  },
+  "receive_name": "CIS-8004.register",
+  "parameter_json": {
+    "agent_uri": {
+      "None": []
+    },
+    "metadata_hash": {
+      "None": []
+    },
+    "external_reference": {
+      "None": []
+    },
+    "initial_metadata": []
+  },
+  "parameter_hex": "00000000000000",
+  "suggested_energy": 30000,
+  "sender": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq"
+}
