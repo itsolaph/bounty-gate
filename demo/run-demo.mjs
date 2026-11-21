@@ -5,6 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startGate } from '../gate/server.mjs';
 import { verifyAttestation } from '../gate/attestation.mjs';
+import { judge } from '../action/decide.mjs';
+import { challengeRequestMessage } from '../lib/protocol.mjs';
+import { AccountAddress, buildBasicAccountSigner, signMessage } from '@concordium/web-sdk';
 import {
   accountAddress, accountSigningKey, EXPLORER_ACCOUNT_URL, EXPLORER_TX_URL, hdWallet, identityObject, REPO_ROOT, ROLES,
 } from '../lib/config.mjs';
@@ -108,18 +111,33 @@ try {
     if (r.status >= 400) rejected++;
     reasons[r.body.error] = (reasons[r.body.error] ?? 0) + 1;
   }
+  // Challenge spam: asking the gate to anchor a challenge for agent A without A's wallet signature.
+  const chReasons = {};
+  let chRejected = 0;
+  const wrongSigner = buildBasicAccountSigner(await accountSigningKey(ROLES.agentAlt));
+  for (let i = 0; i < 10; i++) {
+    const ts = Date.now() + i;
+    const body = i % 2
+      ? { agentToken: String(agentA.tokenId), ts }
+      : { agentToken: String(agentA.tokenId), ts, signature: await signMessage(AccountAddress.fromBase58(accountAddress(ROLES.agentAlt)), challengeRequestMessage({ programId, agentToken: String(agentA.tokenId), ts }), wrongSigner) };
+    const r = await gateFetch(`${url}/programs/${programId}/challenge`, { method: 'POST', body });
+    if (r.status >= 400) chRejected++;
+    chReasons[r.body.error] = (chReasons[r.body.error] ?? 0) + 1;
+  }
   const nonceAfter = await nextNonce(grpc, gateAddr);
   const balAfter = await balanceMicroCcd(grpc, gateAddr);
   say(`    rejected ${rejected}/50 in ${Date.now() - t0} ms; reasons ${JSON.stringify(reasons)}`);
+  say(`    unsigned or wrongly signed challenge requests for agent ${agentA.tokenId}: rejected ${chRejected}/10 ${JSON.stringify(chReasons)}`);
+  check('challenge requests without the agent wallet signature anchor nothing', chRejected === 10);
   say(`    gate account nonce ${nonceBefore} -> ${nonceAfter}, balance ${ccd(balBefore)} -> ${ccd(balAfter)} CCD`);
   check('50 slop reports rejected', rejected === 50);
   check('slop cost zero chain fees', nonceBefore === nonceAfter && balBefore === balAfter);
-  run.steps.b = { rejected, reasons, gateNonceBefore: String(nonceBefore), gateNonceAfter: String(nonceAfter), gateFeesMicroCcd: String(balBefore - balAfter) };
+  run.steps.b = { rejected, reasons, challengeSpamRejected: chRejected, challengeSpamReasons: chReasons, gateNonceBefore: String(nonceBefore), gateNonceAfter: String(nonceAfter), gateFeesMicroCcd: String(balBefore - balAfter) };
 
   // ---------------------------------------------------------------- c
   step(`c) Agent ${agentA.tokenId}, backed by a verified human, submits a proven report`);
   const goodReport = {
-    title: 'Path traversal in archive extraction', severity: 'high',
+    title: 'Path traversal in archive extraction', severity: 'high', githubLogin: 'demo-reporter',
     body: 'extract() joins entry names without normalising "..", so a crafted archive writes outside the target directory. PoC archive and patch attached.',
   };
   const c = await clientA.submitReport(programId, goodReport);
@@ -129,7 +147,14 @@ try {
   const att = (await gateFetch(`${url}/attest/${c.reportId}`)).body;
   check('report accepted with on-chain audit record', outcomeOk(await waitFinal(grpc, c.auditTx)));
   check('gate attestation verifies against /.well-known key', verifyAttestation(att, wk.attestationKey.publicKey));
-  say(`    GitHub stamp for the issue: bounty-gate:${c.reportId}`);
+  const attP = JSON.parse(att.payload);
+  check('attestation carries status, signed GitHub login and body digest', attP.status === 'pending' && attP.githubLogin === 'demo-reporter' && /^[0-9a-f]{64}$/.test(attP.bodySha256));
+  say(`    GitHub stamp for the issue: bounty-gate:${c.reportId} (valid only on an issue or PR opened by GitHub login demo-reporter)`);
+  const actionCfg = { programId, gatePublicKey: wk.attestationKey.publicKey };
+  const own = judge(c.reportId, { status: 200, body: att }, actionCfg, 'Demo-Reporter');
+  const copied = judge(c.reportId, { status: 200, body: att }, actionCfg, 'copycat');
+  say(`    GitHub Action on the reporter's own issue -> ${own.kind}; same stamp pasted by another account -> ${copied.kind} (${copied.reason})`);
+  check('stamp accepted only on an item opened by the signed GitHub login', own.kind === 'accept' && copied.kind === 'reject');
   run.steps.c = { reportId: c.reportId, requestTx: c.requestTx, auditTx: c.auditTx, attestation: att };
 
   // ---------------------------------------------------------------- d
@@ -161,7 +186,7 @@ try {
 
   // ---------------------------------------------------------------- e
   step('e) The same human later sends junk; maintainer bans them; they return via another account and agent');
-  const junk = await clientA.submitReport(programId, { title: 'Use of Math.random', severity: 'critical', body: 'Math.random is not cryptographically secure, please fix urgently (copied from a scanner).' });
+  const junk = await clientA.submitReport(programId, { title: 'Use of Math.random', severity: 'critical', githubLogin: 'demo-reporter', body: 'Math.random is not cryptographically secure, please fix urgently (copied from a scanner).' });
   tx(`junk report ${junk.reportId} audit`, junk.auditTx);
   const banned = await maint.decide(junk.reportId, 'ban');
   say(`    maintainer: ${junk.reportId} -> ${banned.status} (human ${banned.pseudonymPrefix}... banned)`);
@@ -171,6 +196,14 @@ try {
   say(`    agent ${agentB.tokenId} (account ${accountAddress(ROLES.agentAlt).slice(0, 8)}...) -> ${comeback ? `${comeback.error}: ${comeback.message}` : 'ACCEPTED'}`);
   check('banned human rejected via different account and agent', comeback?.error === 'banned');
   check('no audit record anchored for the banned human', nonceAfterBan - nonceBeforeBan === 1n, 'only the challenge anchor was paid');
+  const againA = await expectReject(clientA.getChallenge(programId));
+  const nonceAfterA = await nextNonce(grpc, gateAddr);
+  say(`    banned agent ${agentA.tokenId} asks for a new challenge -> ${againA?.error}`);
+  check('banned agent gets no new challenge (no fee)', againA?.error === 'agent_banned' && nonceAfterA === nonceAfterBan);
+  const junkStamp = await gateFetch(`${url}/attest/${junk.reportId}`);
+  const junkJudged = judge(junk.reportId, junkStamp, { programId, gatePublicKey: wk.attestationKey.publicKey }, 'demo-reporter');
+  say(`    stamp of the banned report -> gate ${junkStamp.status} ${junkStamp.body.error}; GitHub Action -> ${junkJudged.kind}`);
+  check('banned report loses its stamp', junkStamp.status === 403 && junkJudged.kind === 'reject');
   run.steps.e = { junkReportId: junk.reportId, junkAuditTx: junk.auditTx, comeback: comeback?.error ?? 'accepted' };
 
   // ---------------------------------------------------------------- f

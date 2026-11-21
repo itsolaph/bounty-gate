@@ -24,7 +24,7 @@ inputs:
     default: 'true'
 outputs:
   decision:
-    description: ignore, accept or reject
+    description: ignore, accept, reject or neutral (gate unavailable; item left open and marked bounty-gate-unchecked)
 runs:
   using: node24
   main: index.mjs

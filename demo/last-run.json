@@ -1,45 +1,50 @@
 {
-  "startedAt": "2026-11-20T18:26:31.507Z",
+  "startedAt": "2026-11-21T02:11:31.812Z",
   "network": "concordium:testnet",
   "steps": {
     "a": {
-      "programId": "prg_5227c5941ae1600c"
+      "programId": "prg_b5ae03af69a95cc0"
     },
     "b": {
       "rejected": 50,
       "reasons": {
         "no_challenge": 20,
-        "challenge_mismatch": 10,
+        "no_signature": 10,
         "no_agent": 10,
         "no_proof": 10
       },
-      "gateNonceBefore": "38",
-      "gateNonceAfter": "38",
+      "challengeSpamRejected": 10,
+      "challengeSpamReasons": {
+        "signature_mismatch": 5,
+        "no_signature": 5
+      },
+      "gateNonceBefore": "54",
+      "gateNonceAfter": "54",
       "gateFeesMicroCcd": "0"
     },
     "c": {
-      "reportId": "rpt_d23d0cc2c66084f7",
-      "requestTx": "b84941b01e85229637a8eb72772cd5a4c5f3ce3920443cb0f16938491a6d2244",
-      "auditTx": "b9e40c09ecb1f17c5d10e7fe87924c1b9465cc78f961a16de902c03ddf008914",
+      "reportId": "rpt_48ef841561b79e49",
+      "requestTx": "93380130094d4c31a69b68b40830decfb3003f0e03165a82b561d22b028c6df5",
+      "auditTx": "e8c33df79fd03d1ed3b3fecb196c07a69d1992d7d9032d61accd812324dd1809",
       "attestation": {
-        "payload": "{\"v\":1,\"type\":\"bounty-gate-attestation\",\"reportId\":\"rpt_d23d0cc2c66084f7\",\"programId\":\"prg_5227c5941ae1600c\",\"agentToken\":\"1335\",\"auditTx\":\"b9e40c09ecb1f17c5d10e7fe87924c1b9465cc78f961a16de902c03ddf008914\",\"ts\":1795199202149}",
-        "signature": "gu9YhGHzOGdiCEdREBDeNkJhkd2biIs3KX43AxvZEb7Y9NRaQ0Uucr-Iz1dh2uA8XC_JhgIV-OGllQ4ObczwAA",
-        "publicKey": "kYvhyeU9_qnyoy5xvVvCYpJJ1IBoOerZGqAUtcp7A6E"
+        "payload": "{\"v\":2,\"type\":\"bounty-gate-attestation\",\"reportId\":\"rpt_48ef841561b79e49\",\"programId\":\"prg_b5ae03af69a95cc0\",\"agentToken\":\"1335\",\"githubLogin\":\"demo-reporter\",\"status\":\"pending\",\"bodySha256\":\"b16695eccbdc14a339486cfaf572d0c0af282115d927b3ad66cdde9b7af8f45f\",\"reportDigest\":\"0b5a9a805a78d46165ad5563b6b846bbcb739e8241c6286fc6976f18420dfefc\",\"auditTx\":\"e8c33df79fd03d1ed3b3fecb196c07a69d1992d7d9032d61accd812324dd1809\",\"ts\":1795227101895,\"issuedAt\":1795227103126}",
+        "signature": "D-P6gWX3caUj3CUrvuDplNikZhnO2trO7N_b9UBnuT3SVbN-RpG6KKMT9CIl9i3pPuDlirUaNfyxRzCqfw8oAw",
+        "publicKey": "2D9tFszm_5tSXsbvdEEDBUnGmjYq7dMxixQ8YOFvl-g"
       }
     },
     "d": {
-      "payoutTx": "45381cc8484bfd03dbefc7fdcb157b4d6e6fa65f53dc56d7160ad553b882e043",
+      "payoutTx": "56f421b161bbc9cf04c52dd1a7d1f40a4ae4daf30ea22fd7093cec3f5b8f4c8c",
       "amountMicroCcd": "2000000",
       "payTo": "3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2",
       "deltasMicroCcd": {
         "maintainer": "-2000000",
         "agent": "2000000",
-        "gate": "-5120948"
+        "gate": "-4856180"
       }
     },
     "e": {
-      "junkReportId": "rpt_e556db1652f9087f",
-      "junkAuditTx": "5858ed91d41041f4c48cf0b1f2ecf8af07d3c5f62b86bfef6da89ba1ff4c3d4d",
+      "junkReportId": "rpt_bd4f4865f8f3f76f",
+      "junkAuditTx": "dc0add233e023ac42559e26311eb2fe9207fb0a8e94b21d262846c4976bf3fc4",
       "comeback": "banned"
     },
     "f": {
@@ -49,14 +54,17 @@
     "g": {
       "status": 401,
       "error": "proof_invalid",
-      "challengeTx": "d7bc6efd1282cadedfb4e9a5de1b118c59f5d98a69de47f04732bcf46a23d0be"
+      "challengeTx": "aa84a70d7c62297601f8b5195af933ba3e5b00cf7309d3cd397ace325550a4b3"
     }
   },
   "checks": {
+    "challenge requests without the agent wallet signature anchor nothing": true,
     "50 slop reports rejected": true,
     "slop cost zero chain fees": true,
     "report accepted with on-chain audit record": true,
     "gate attestation verifies against /.well-known key": true,
+    "attestation carries status, signed GitHub login and body digest": true,
+    "stamp accepted only on an item opened by the signed GitHub login": true,
     "payTo is the agent registry wallet": true,
     "agent received exactly the bounty": true,
     "maintainer paid exactly the bounty (fee sponsored)": true,
@@ -64,6 +72,8 @@
     "gate balance changed by exactly the sponsored fee": true,
     "banned human rejected via different account and agent": true,
     "no audit record anchored for the banned human": true,
+    "banned agent gets no new challenge (no fee)": true,
+    "banned report loses its stamp": true,
     "replayed challenge rejected": true,
     "edited revealed attribute fails proof verification": true,
     "no audit record anchored for the forgery": true
@@ -78,6 +88,6 @@
       "wallet": "3xZj2tZLy1vgDT6JMJYsnnVmEY1DzSAUVVzYeuCwNHpw6Xtf7u"
     }
   },
-  "finishedAt": "2026-11-20T18:27:52.157Z",
+  "finishedAt": "2026-11-21T02:12:23.202Z",
   "result": "pass"
 }

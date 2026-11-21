@@ -27,9 +27,19 @@ function publicKeyFromB64(b64) {
   return createPublicKey({ key: Buffer.concat([SPKI_PREFIX, Buffer.from(b64, 'base64url')]), format: 'der', type: 'spki' });
 }
 
-export function attestationPayload({ reportId, programId, agentToken, auditTx, ts }) {
+/**
+ * v2 attestation. Signed fresh on every request, so `status` is current at `issuedAt`.
+ *   githubLogin  the GitHub account the agent's wallet signed into the report (null if none); the
+ *                GitHub Action only accepts a stamp on an issue or PR opened by this login
+ *   bodySha256   sha256 of the report body (UTF-8, LF newlines); informational
+ *   reportDigest the digest the agent wallet signed (title, severity, body, githubLogin)
+ */
+export function attestationPayload({ reportId, programId, agentToken, githubLogin, status, bodySha256, reportDigest, auditTx, ts, issuedAt }) {
   // Fixed key order; this string is what gets signed and what is returned to verifiers.
-  return JSON.stringify({ v: 1, type: 'bounty-gate-attestation', reportId, programId, agentToken: String(agentToken), auditTx, ts });
+  return JSON.stringify({
+    v: 2, type: 'bounty-gate-attestation', reportId, programId, agentToken: String(agentToken), githubLogin: githubLogin ?? null,
+    status, bodySha256, reportDigest, auditTx, ts, issuedAt,
+  });
 }
 
 export function signAttestation(privateKey, fields) {

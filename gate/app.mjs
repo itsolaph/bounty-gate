@@ -11,7 +11,16 @@ const WEB_DIR = path.join(REPO_ROOT, 'web');
 const STATIC = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
-export function createHandler({ service, attestationKey, publicUrl, info = {} }) {
+/** Client address for the per-IP challenge budget. X-Forwarded-For is honoured only behind a trusted proxy. */
+function clientIp(req, trustProxy) {
+  if (trustProxy) {
+    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1];
+  }
+  return req.socket?.remoteAddress ?? 'unknown';
+}
+
+export function createHandler({ service, attestationKey, publicUrl, info = {}, trustProxy = process.env.TRUST_PROXY === '1' }) {
   const routes = [
     ['GET', /^\/health$/, () => ({ body: { ok: true, ...info } })],
     ['GET', /^\/\.well-known\/bounty-gate\.json$/, () => ({
@@ -22,22 +31,34 @@ export function createHandler({ service, attestationKey, publicUrl, info = {} })
     })],
     ['POST', /^\/programs$/, ({ body }) => ({ status: 201, body: service.createProgram(body) })],
     ['GET', /^\/programs\/([\w-]+)$/, ({ m }) => ({ body: service.publicProgram(m[1]) })],
-    ['GET', /^\/programs\/([\w-]+)\/challenge$/, async ({ m, url }) => ({ body: await service.issueChallenge(m[1], url.searchParams.get('agent')) })],
+    ['GET', /^\/programs\/([\w-]+)\/challenge$/, () => {
+      throw new GateError(405, 'signature_required', 'POST { agentToken, ts, signature } signed by the agent registry wallet');
+    }],
+    ['POST', /^\/programs\/([\w-]+)\/challenge$/, async ({ m, body, req }) => ({
+      status: 201, body: await service.issueChallenge(m[1], body, { ip: clientIp(req, trustProxy) }),
+    })],
     ['POST', /^\/programs\/([\w-]+)\/reports$/, async ({ m, body }) => ({ status: 201, body: await service.submitReport(m[1], body) })],
     ['GET', /^\/programs\/([\w-]+)\/reports$/, ({ m, bearer }) => ({ body: { reports: service.listReports(m[1], bearer) } })],
     ['GET', /^\/reports\/([\w-]+)$/, ({ m, bearer }) => ({ body: bearer ? service.getReportForMaintainer(m[1], bearer) : service.publicReport(m[1]) })],
     ['POST', /^\/reports\/([\w-]+)\/decision$/, ({ m, body, bearer }) => ({ body: service.decide(m[1], body?.decision, bearer) })],
+    ['POST', /^\/reports\/([\w-]+)\/payee$/, async ({ m, body, bearer }) => ({ body: await service.approvePayee(m[1], body?.payTo, bearer) })],
     ['POST', /^\/reports\/([\w-]+)\/payout$/, async ({ m, bearer, req }) => {
       const r = await service.payout(m[1], bearer, req.headers[PAYMENT_HEADER], `${publicUrl}/reports/${m[1]}/payout`);
       const headers = { ...(r.headers ?? {}) };
       if (r.settlement) headers['payment-response'] = encodeSettlement(r.settlement);
       return { status: r.status, body: r.body, headers };
     }],
+    ['POST', /^\/reports\/([\w-]+)\/payout\/release$/, async ({ m, body, bearer }) => ({ body: await service.releasePayout(m[1], body?.payoutTx, bearer) })],
     ['GET', /^\/attest\/([\w-]+)$/, ({ m }) => ({ body: service.attest(m[1]) })],
   ];
 
-  return async function handler(req, res) {
-    const url = new URL(req.url, 'http://gate.local');
+  async function handle(req, res) {
+    let url;
+    try {
+      url = new URL(req.url, 'http://gate.local');
+    } catch {
+      return send(res, 400, { error: 'bad_request', message: 'invalid request target' });
+    }
     try {
       if (req.method === 'GET' && STATIC[url.pathname]) return serveStatic(res, STATIC[url.pathname]);
       const route = routes.find(([method, re]) => method === req.method && re.test(url.pathname));
@@ -51,9 +72,21 @@ export function createHandler({ service, attestationKey, publicUrl, info = {} })
     } catch (err) {
       if (err instanceof GateError) return send(res, err.status, { error: err.code, message: err.message, ...(err.extra ?? {}) });
       // Never echo request bodies or internal details: they can contain identity data.
-      console.error('internal error on', req.method, url.pathname, '-', err?.message?.slice(0, 200));
+      console.error('internal error on', req.method, url.pathname, '-', String(err?.message ?? err).slice(0, 200));
       send(res, 500, { error: 'internal', message: 'internal error' });
     }
+  }
+
+  // node:http does not await the handler; never let a rejection escape (the process would exit).
+  return function handler(req, res) {
+    handle(req, res).catch(() => {
+      try {
+        if (!res.headersSent) send(res, 400, { error: 'bad_request', message: 'bad request' });
+        else res.destroy();
+      } catch {
+        /* socket already gone */
+      }
+    });
   };
 }
 
@@ -69,8 +102,8 @@ function send(res, status, body, headers = {}) {
 function serveStatic(res, file) {
   const full = path.join(WEB_DIR, file);
   res.writeHead(200, {
-    'content-type': MIME[path.extname(file)], 'cache-control': 'no-store',
-    'content-security-policy': "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'",
+    'content-type': MIME[path.extname(file)], 'cache-control': 'no-store', 'x-frame-options': 'DENY',
+    'content-security-policy': "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
   });
   res.end(fs.readFileSync(full));
 }

@@ -1,11 +1,12 @@
 # Copy to .github/workflows/bounty-gate.yml in the protected repository.
 # pull_request_target runs in the base repository context; this action never checks out PR code.
+# Every event re-checks the current body: an edit that swaps or breaks the stamp removes the verified label.
 name: bounty-gate
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited, labeled, reopened]
   pull_request_target:
-    types: [opened, edited, labeled]
+    types: [opened, edited, labeled, reopened]
 permissions:
   issues: write
   pull-requests: write
@@ -13,7 +14,9 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: OWNER/bounty-gate/action@main
+      # Pin to a full commit SHA (never a branch): this step runs with a write token.
+      # Replace the placeholder with the reviewed commit of OWNER/bounty-gate you want to run.
+      - uses: OWNER/bounty-gate/action@0000000000000000000000000000000000000000 # REPLACE: reviewed commit SHA
         with:
           gate-url: https://gate.example.org
           program-id: prg_0000000000000000

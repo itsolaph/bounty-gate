@@ -1,0 +1,5 @@
+{
+  "note": "Sponsored CCD transfer from the testnet demo (public on-chain data). nodeHash is what the node returned for these bytes.",
+  "nodeHash": "b6933bf853a70aa8016579fa5804a81a5133edacda7a71f65b2cab5a8706908d",
+  "signed": "{\"version\":1,\"signatures\":{\"sender\":{\"0\":{\"0\":\"9fc0be7f28c4a279e968b7d2498e4e5d64ac85c88531d9a5bba081d9e0e96f757d40b620f1d3f66d5d260a76d84cc6095a781596b08ebaa60d46a39607cc220d\"}},\"sponsor\":{\"0\":{\"0\":\"5d8d420489a2c48523e16d7045735b1e06d15f4c062d15f833133a26b25d60d6009b296745a5ecb03ab026f0a38fc868d71387707825102545a2d2cf540e2500\"}}},\"header\":{\"sender\":\"3FBE7LvfSiKBBjZiCXQUcE8j7pgdERWSYb1oqCFdYsWMby5CSD\",\"nonce\":{\"$bigint\":\"9\"},\"expiry\":1795226496,\"executionEnergyAmount\":{\"$bigint\":\"300\"},\"numSignatures\":1,\"sponsor\":{\"account\":\"49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq\",\"numSignatures\":1}},\"payload\":{\"type\":\"transfer\",\"toAddress\":\"3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2\",\"amount\":\"2000000\"}}"
+}
