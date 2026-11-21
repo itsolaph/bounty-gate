@@ -1,0 +1,30 @@
+name: Bounty Gate
+description: Close security reports that did not pass Bounty Gate (verified human behind the agent).
+inputs:
+  gate-url:
+    description: Base URL of the Bounty Gate instance.
+    required: true
+  program-id:
+    description: Your Bounty Gate program id (prg_...).
+    required: true
+  gate-public-key:
+    description: Pinned Ed25519 attestation key (attestationKey.publicKey from /.well-known/bounty-gate.json).
+    required: true
+  github-token:
+    description: Token with issues and pull-requests write permission.
+    required: true
+  security-label:
+    description: Label that marks an issue or pull request as a security report.
+    default: security
+  marker:
+    description: Text in the body (e.g. from an issue template) that marks a security report.
+    default: '<!-- security-report -->'
+  close-rejected:
+    description: Close reports without a valid stamp.
+    default: 'true'
+outputs:
+  decision:
+    description: ignore, accept or reject
+runs:
+  using: node24
+  main: index.mjs

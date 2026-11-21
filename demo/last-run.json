@@ -1,0 +1,83 @@
+{
+  "startedAt": "2026-11-20T18:26:31.507Z",
+  "network": "concordium:testnet",
+  "steps": {
+    "a": {
+      "programId": "prg_5227c5941ae1600c"
+    },
+    "b": {
+      "rejected": 50,
+      "reasons": {
+        "no_challenge": 20,
+        "challenge_mismatch": 10,
+        "no_agent": 10,
+        "no_proof": 10
+      },
+      "gateNonceBefore": "38",
+      "gateNonceAfter": "38",
+      "gateFeesMicroCcd": "0"
+    },
+    "c": {
+      "reportId": "rpt_d23d0cc2c66084f7",
+      "requestTx": "b84941b01e85229637a8eb72772cd5a4c5f3ce3920443cb0f16938491a6d2244",
+      "auditTx": "b9e40c09ecb1f17c5d10e7fe87924c1b9465cc78f961a16de902c03ddf008914",
+      "attestation": {
+        "payload": "{\"v\":1,\"type\":\"bounty-gate-attestation\",\"reportId\":\"rpt_d23d0cc2c66084f7\",\"programId\":\"prg_5227c5941ae1600c\",\"agentToken\":\"1335\",\"auditTx\":\"b9e40c09ecb1f17c5d10e7fe87924c1b9465cc78f961a16de902c03ddf008914\",\"ts\":1795199202149}",
+        "signature": "gu9YhGHzOGdiCEdREBDeNkJhkd2biIs3KX43AxvZEb7Y9NRaQ0Uucr-Iz1dh2uA8XC_JhgIV-OGllQ4ObczwAA",
+        "publicKey": "kYvhyeU9_qnyoy5xvVvCYpJJ1IBoOerZGqAUtcp7A6E"
+      }
+    },
+    "d": {
+      "payoutTx": "45381cc8484bfd03dbefc7fdcb157b4d6e6fa65f53dc56d7160ad553b882e043",
+      "amountMicroCcd": "2000000",
+      "payTo": "3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2",
+      "deltasMicroCcd": {
+        "maintainer": "-2000000",
+        "agent": "2000000",
+        "gate": "-5120948"
+      }
+    },
+    "e": {
+      "junkReportId": "rpt_e556db1652f9087f",
+      "junkAuditTx": "5858ed91d41041f4c48cf0b1f2ecf8af07d3c5f62b86bfef6da89ba1ff4c3d4d",
+      "comeback": "banned"
+    },
+    "f": {
+      "status": 401,
+      "error": "challenge_replayed"
+    },
+    "g": {
+      "status": 401,
+      "error": "proof_invalid",
+      "challengeTx": "d7bc6efd1282cadedfb4e9a5de1b118c59f5d98a69de47f04732bcf46a23d0be"
+    }
+  },
+  "checks": {
+    "50 slop reports rejected": true,
+    "slop cost zero chain fees": true,
+    "report accepted with on-chain audit record": true,
+    "gate attestation verifies against /.well-known key": true,
+    "payTo is the agent registry wallet": true,
+    "agent received exactly the bounty": true,
+    "maintainer paid exactly the bounty (fee sponsored)": true,
+    "transaction sponsored by the gate (maintainer paid no fee)": true,
+    "gate balance changed by exactly the sponsored fee": true,
+    "banned human rejected via different account and agent": true,
+    "no audit record anchored for the banned human": true,
+    "replayed challenge rejected": true,
+    "edited revealed attribute fails proof verification": true,
+    "no audit record anchored for the forgery": true
+  },
+  "agents": {
+    "A": {
+      "tokenId": "1335",
+      "wallet": "3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2"
+    },
+    "B": {
+      "tokenId": "1336",
+      "wallet": "3xZj2tZLy1vgDT6JMJYsnnVmEY1DzSAUVVzYeuCwNHpw6Xtf7u"
+    }
+  },
+  "finishedAt": "2026-11-20T18:27:52.157Z",
+  "result": "pass"
+}

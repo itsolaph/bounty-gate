@@ -1,0 +1,21 @@
+# Copy to .github/workflows/bounty-gate.yml in the protected repository.
+# pull_request_target runs in the base repository context; this action never checks out PR code.
+name: bounty-gate
+on:
+  issues:
+    types: [opened, edited, labeled]
+  pull_request_target:
+    types: [opened, edited, labeled]
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: OWNER/bounty-gate/action@main
+        with:
+          gate-url: https://gate.example.org
+          program-id: prg_0000000000000000
+          gate-public-key: REPLACE_WITH_attestationKey.publicKey
+          github-token: ${{ secrets.GITHUB_TOKEN }}

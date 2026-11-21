@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bounty Gate · reports</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Bounty Gate</h1>
+    <p class="sub">Security report intake. Every report below was sent by a registry agent with a verified human behind it.</p>
+  </header>
+
+  <form id="login">
+    <label>Program id <input id="programId" name="programId" required placeholder="prg_…" autocomplete="off"></label>
+    <label>Maintainer token <input id="token" name="token" type="password" required autocomplete="off"></label>
+    <button type="submit">Open</button>
+  </form>
+
+  <section id="board" hidden>
+    <div class="bar">
+      <h2 id="programName"></h2>
+      <span id="counts"></span>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Received</th><th>Report</th><th>Severity</th><th>Agent</th><th>Human</th><th>Status</th><th>Chain</th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">“Human” is the first characters of a per-program pseudonym. The gate never stores ID document data.
+      Payouts are signed with your own wallet: <code>bounty-maintainer pay --report &lt;id&gt;</code>. The gate never holds the bounty.</p>
+  </section>
+
+  <dialog id="detail">
+    <article>
+      <h3 id="dTitle"></h3>
+      <pre id="dBody"></pre>
+      <form method="dialog"><button>Close</button></form>
+    </article>
+  </dialog>
+  <p id="error" role="alert"></p>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

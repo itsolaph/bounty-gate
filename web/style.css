@@ -1,0 +1,43 @@
+:root {
+  --ink: #1d1f21;
+  --muted: #6b6f73;
+  --line: #dcdad5;
+  --paper: #faf9f6;
+  --accent: #1f5f8b;
+  --ok: #2e6b3a;
+  --bad: #9a2f24;
+  font: 15px/1.45 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.25rem; }
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: 0.01em; }
+h2 { font-size: 1.15rem; margin: 0; }
+.sub, .note, .hint { color: var(--muted); }
+.note { font-size: 0.9rem; margin-top: 1.25rem; }
+code, .mono, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
+form#login { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin: 2rem 0; }
+label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 0.25rem; }
+input { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--line); background: #fff; min-width: 16rem; }
+button { font: inherit; padding: 0.35rem 0.8rem; border: 1px solid var(--ink); background: #fff; cursor: pointer; }
+button:hover { background: var(--ink); color: #fff; }
+.bar { display: flex; gap: 1rem; align-items: baseline; margin: 2rem 0 0.75rem; }
+.bar #counts { color: var(--muted); flex: 1; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: normal; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+th, td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.actions { white-space: nowrap; }
+td.actions button { margin-right: 0.3rem; padding: 0.2rem 0.55rem; font-size: 0.85rem; }
+.act.valid { border-color: var(--ok); color: var(--ok); }
+.act.valid:hover { background: var(--ok); color: #fff; }
+.act.ban { border-color: var(--bad); color: var(--bad); }
+.act.ban:hover { background: var(--bad); color: #fff; }
+.linkish { border: 0; padding: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.linkish:hover { background: none; color: var(--ink); }
+.sev.critical, .sev.high { color: var(--bad); }
+.status.paid, .status.valid { color: var(--ok); }
+.status.banned { color: var(--bad); }
+a { color: var(--accent); }
+dialog { max-width: 720px; border: 1px solid var(--ink); padding: 1.5rem; background: var(--paper); }
+dialog pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); padding: 0.75rem; }
+#error { color: var(--bad); }
