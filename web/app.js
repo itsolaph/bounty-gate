@@ -1,7 +1,7 @@
 // Dashboard. No framework; all text is inserted with textContent (report content is untrusted).
 // The board at the top is read-only and public; signing in with a program token unlocks decisions.
 const $ = (id) => document.getElementById(id);
-const tx = (h) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${h}`;
+const tx = (h) => `https://ccdexplorer.io/testnet/transaction/${h}`;
 const TOKEN_PREFIX = 'Bea' + 'rer';
 let session = JSON.parse(sessionStorage.getItem('bg-session') ?? 'null');
 
@@ -89,7 +89,7 @@ async function loadPublic(programId) {
   const acct = health.gateAccount ?? '';
   facts($('gateFacts'), [
     ['Network', 'Concordium testnet'],
-    ['Gate account', link(`${acct.slice(0, 6)}…${acct.slice(-6)}`, `https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=${acct}`)],
+    ['Gate account', link(`${acct.slice(0, 6)}…${acct.slice(-6)}`, `https://ccdexplorer.io/testnet/account/${acct}`)],
     ['Attestation key', el('span', `${(wk.attestationKey?.publicKey ?? '').slice(0, 12)}…`, 'mono')],
     ['Protocol', wk.protocol ?? 'bounty-gate/v1'],
   ]);

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { classify, COMMENT_MARKER, judge, plan } from './decide.mjs';
 
 const input = (name, def) => process.env[`INPUT_${name.toUpperCase().replace(/ /g, '_')}`]?.trim() || def;
-const explorerTx = (h) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${h}`;
+const explorerTx = (h) => `https://ccdexplorer.io/testnet/transaction/${h}`;
 
 const cfg = {
   gateUrl: input('gate-url').replace(/\/$/, ''),

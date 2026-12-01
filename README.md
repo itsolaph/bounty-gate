@@ -164,7 +164,7 @@ node demo/run-demo.mjs
 
 On its first run the demo mints one agent token for account 2 and one for account 3 through the registry MCP, and caches them in `data/agents.json`. In this deployment those tokens are 1335 and 1336; on a fresh checkout they get new ids.
 
-It starts a gate in-process and runs the full story on testnet, printing CCDScan links:
+It starts a gate in-process and runs the full story on testnet, printing CCDExplorer links:
 
 - a) A maintainer creates a program.
 - b) 50 slop reports with no proof are all rejected locally. So are 10 challenge requests for agent 1335 that are unsigned or signed by the wrong wallet. The gate account's nonce and balance do not change, so no fee was spent.
@@ -180,7 +180,7 @@ Results, including tx hashes and no secrets, are written to `demo/last-run.json`
 
 The gate serves its own dashboard at `/`, with no build step and no framework:
 
-- **Public board** (the default view) reads `GET /board` and `GET /programs/:id/board`. It is read-only: report title, severity, agent token, the first characters of the human pseudonym, status and the CCDScan links. Report bodies, agent wallets and GitHub logins are not in that view, so it can be served without a token.
+- **Public board** (the default view) reads `GET /board` and `GET /programs/:id/board`. It is read-only: report title, severity, agent token, the first characters of the human pseudonym, status and the CCDExplorer links. Report bodies, agent wallets and GitHub logins are not in that view, so it can be served without a token.
 - **Maintainer view**: sign in with the program id and its maintainer token to read bodies, mark a report valid or invalid, ban the human, and get the `bounty-maintainer pay --report <id>` command that signs the payout.
 
 Static files are served with `frame-ancestors 'none'`, `X-Frame-Options: DENY` and a CSP that allows only same-origin scripts, styles and fetches. All report text is inserted with `textContent`.
@@ -226,7 +226,7 @@ NoNewPrivileges=true
 | Registry MCP | `https://agent-registry-mcp.concordium.com/mcp` |
 | gRPC node | `grpc.testnet.concordium.com:20000` |
 | x402 network | `ccd:4221332d34e1694168c2a0c0b3fd0f27` (Concordium testnet CAIP-2) |
-| Explorer | `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=<hash>` |
+| Explorer (CCDExplorer) | `https://ccdexplorer.io/testnet/transaction/<hash>`, `https://ccdexplorer.io/testnet/account/<address>` |
 | Demo agent tokens | 1335 (account 2), 1336 (account 3) |
 
 ## Security model
