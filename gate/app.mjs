@@ -5,10 +5,13 @@ import { GateError } from './service.mjs';
 import { publicKeyB64 } from './attestation.mjs';
 import { PAYMENT_HEADER, encodeSettlement } from './x402.mjs';
 import { EXPLORER_TX_URL, REPO_ROOT } from '../lib/config.mjs';
+import { createMcpServer } from './mcp.mjs';
+import { buildAgentCard } from './agent-card.mjs';
+import { buildJudge } from './judge.mjs';
 
 const MAX_BODY = 300_000;
 const WEB_DIR = path.join(REPO_ROOT, 'web');
-const STATIC = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
+const STATIC = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/judge': 'judge.html', '/judge.js': 'judge.js' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 /** Client address for the per-IP challenge budget. X-Forwarded-For is honoured only behind a trusted proxy. */
@@ -20,7 +23,14 @@ function clientIp(req, trustProxy) {
   return req.socket?.remoteAddress ?? 'unknown';
 }
 
-export function createHandler({ service, attestationKey, publicUrl, info = {}, trustProxy = process.env.TRUST_PROXY === '1' }) {
+export function createHandler({
+  service, attestationKey, publicUrl, info = {}, trustProxy = process.env.TRUST_PROXY === '1',
+  gateAgentToken = process.env.BOUNTY_GATE_AGENT_TOKEN || undefined, judge,
+}) {
+  let judgeData = judge;
+  const agentCard = () => buildAgentCard({
+    publicUrl, gateAccount: info.gateAccount, attestationPublicKey: publicKeyB64(attestationKey), gateAgentToken,
+  });
   const routes = [
     ['GET', /^\/health$/, () => ({ body: { ok: true, ...info } })],
     ['GET', /^\/\.well-known\/bounty-gate\.json$/, () => ({
@@ -52,7 +62,49 @@ export function createHandler({ service, attestationKey, publicUrl, info = {}, t
     }],
     ['POST', /^\/reports\/([\w-]+)\/payout\/release$/, async ({ m, body, bearer }) => ({ body: await service.releasePayout(m[1], body?.payoutTx, bearer) })],
     ['GET', /^\/attest\/([\w-]+)$/, ({ m }) => ({ body: service.attest(m[1]) })],
+    ['GET', /^\/\.well-known\/agent-card\.json$/, () => ({ body: agentCard() })],
+    ['GET', /^\/judge\.json$/, () => ({ body: (judgeData ??= buildJudge()) })],
+    ['GET', /^\/mcp$/, () => {
+      throw new GateError(405, 'method_not_allowed', 'MCP streamable HTTP: POST JSON-RPC messages to /mcp (no SSE stream is offered)', undefined, { allow: 'POST' });
+    }],
   ];
+
+  /** Runs one route. Shared by the HTTP server and the in-process MCP adapter. */
+  async function dispatch({ method, pathname, body, bearer, req }) {
+    const route = routes.find(([m, re]) => m === method && re.test(pathname));
+    if (!route) throw new GateError(404, 'not_found', 'no such route');
+    return route[2]({ m: pathname.match(route[1]), body, bearer, req });
+  }
+
+  /** MCP over streamable HTTP: one JSON-RPC message per POST, answered with application/json. */
+  async function handleMcp(req, res) {
+    const origin = req.headers.origin;
+    if (origin && !sameOrigin(origin, publicUrl)) return send(res, 403, { error: 'forbidden_origin', message: 'cross-origin MCP requests are refused' });
+    let msg;
+    try {
+      msg = JSON.parse((await readBody(req)).toString('utf8'));
+    } catch (e) {
+      if (e instanceof GateError) throw e;
+      return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } });
+    }
+    if (Array.isArray(msg)) return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'batches are not supported' } });
+    const call = async (method, pathname, body) => {
+      try {
+        const out = await dispatch({ method, pathname, body, bearer: undefined, req });
+        return { status: out.status ?? 200, body: out.body };
+      } catch (err) {
+        if (err instanceof GateError) return { status: err.status, body: { error: err.code, message: err.message, ...(err.extra ?? {}) } };
+        console.error('internal error in MCP call', method, pathname, '-', String(err?.message ?? err).slice(0, 200));
+        throw err;
+      }
+    };
+    const reply = await createMcpServer({ call }).handle(msg);
+    if (!reply) {
+      res.writeHead(202, { 'cache-control': 'no-store' });
+      return res.end();
+    }
+    return send(res, 200, reply);
+  }
 
   async function handle(req, res) {
     let url;
@@ -63,16 +115,14 @@ export function createHandler({ service, attestationKey, publicUrl, info = {}, t
     }
     try {
       if (req.method === 'GET' && STATIC[url.pathname]) return serveStatic(res, STATIC[url.pathname]);
-      const route = routes.find(([method, re]) => method === req.method && re.test(url.pathname));
-      if (!route) throw new GateError(404, 'not_found', 'no such route');
-      const m = url.pathname.match(route[1]);
+      if (req.method === 'POST' && url.pathname === '/mcp') return await handleMcp(req, res);
       const body = req.method === 'POST' ? await readJson(req) : undefined;
       const auth = req.headers.authorization ?? '';
       const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : undefined;
-      const out = await route[2]({ m, url, body, bearer, req });
+      const out = await dispatch({ method: req.method, pathname: url.pathname, body, bearer, req });
       send(res, out.status ?? 200, out.body, out.headers);
     } catch (err) {
-      if (err instanceof GateError) return send(res, err.status, { error: err.code, message: err.message, ...(err.extra ?? {}) });
+      if (err instanceof GateError) return send(res, err.status, { error: err.code, message: err.message, ...(err.extra ?? {}) }, err.headers);
       // Never echo request bodies or internal details: they can contain identity data.
       console.error('internal error on', req.method, url.pathname, '-', String(err?.message ?? err).slice(0, 200));
       send(res, 500, { error: 'internal', message: 'internal error' });
@@ -110,7 +160,17 @@ function serveStatic(res, file) {
   res.end(fs.readFileSync(full));
 }
 
-async function readJson(req) {
+function sameOrigin(origin, publicUrl) {
+  try {
+    const o = new URL(origin);
+    if (['localhost', '127.0.0.1', '[::1]'].includes(o.hostname)) return true;
+    return Boolean(publicUrl) && o.origin === new URL(publicUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+async function readBody(req) {
   let size = 0;
   const chunks = [];
   for await (const c of req) {
@@ -118,9 +178,14 @@ async function readJson(req) {
     if (size > MAX_BODY) throw new GateError(413, 'too_large', 'request body too large');
     chunks.push(c);
   }
-  if (!size) return {};
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req) {
+  const buf = await readBody(req);
+  if (!buf.length) return {};
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return JSON.parse(buf.toString('utf8'));
   } catch {
     throw new GateError(400, 'bad_json', 'body must be JSON');
   }

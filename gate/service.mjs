@@ -10,11 +10,12 @@ import { signAttestation } from './attestation.mjs';
 import { acceptedMatches, buildRequirements, decodePayment, paymentRequired } from './x402.mjs';
 
 export class GateError extends Error {
-  constructor(status, code, message, extra) {
+  constructor(status, code, message, extra, headers) {
     super(message);
     this.status = status;
     this.code = code;
     this.extra = extra;
+    this.headers = headers;
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "bounty-gate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Intake gate for security reports: a verified human behind every AI agent, payouts without escrow. Concordium testnet MVP.",
   "type": "module",
   "private": true,
@@ -10,12 +10,14 @@
   },
   "bin": {
     "bounty-agent": "agent-sdk/cli.mjs",
-    "bounty-maintainer": "maintainer-cli/cli.mjs"
+    "bounty-maintainer": "maintainer-cli/cli.mjs",
+    "bounty-gate-mcp": "gate/mcp-stdio.mjs"
   },
   "scripts": {
     "start": "node gate/server.mjs",
     "test": "node --test --test-reporter=spec \"test/**/*.test.mjs\"",
-    "demo": "node demo/run-demo.mjs"
+    "demo": "node demo/run-demo.mjs",
+    "mcp": "node gate/mcp-stdio.mjs"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.0.3",
