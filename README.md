@@ -241,7 +241,7 @@ It starts a gate in-process and runs the full story on testnet, printing CCDExpl
 - f) Replaying the accepted report from step c is rejected as `challenge_replayed`.
 - g) A real presentation with the revealed document number edited (to dodge the ban) fails proof verification (`proof_invalid`), and no audit record is anchored for it.
 
-Results, including tx hashes and no secrets, are written to `demo/last-run.json`.
+Results, including tx hashes and no secrets, are written to `demo/last-run.json` (`DEMO_OUT` writes elsewhere, `DEMO_PORT` moves the in-process gate off port 8788).
 
 ### Recorded run, 1 Dec 2026 (19/19 checks)
 
@@ -255,6 +255,8 @@ Results, including tx hashes and no secrets, are written to `demo/last-run.json`
 | Agent wallet that received the bounty | [3pFZdAGH…Pq3c2](https://ccdexplorer.io/testnet/account/3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2) |
 
 Fees, read back from the node with `scripts/tx-costs.mjs` (`demo/fees-2026-12-01.json`): 4.817513 CCD per challenge anchor and 5.398041 CCD per audit anchor, paid by the gate; 5.502016 CCD for the sponsored payout, paid by the gate as sponsor, with a sender fee of 0 for the maintainer. `scripts/check-explorer-links.mjs README.md` re-checks every link above against the explorer's page text.
+
+Re-run on 2 Dec 2026, after agent 1335 was linked to its EVM key: 19/19 checks again (`demo/run-2026-12-02.json`, program `prg_307de20bd3d17c00`; 50 slop reports, gate nonce 66 → 66; [accepted report audit anchor](https://ccdexplorer.io/testnet/transaction/0fb3f80fefa6669876f76f678f2a866e659ae2ba42c5089cbdd8ecfd4163d37a), [sponsored payout](https://ccdexplorer.io/testnet/transaction/e388d85a736f1af592cbeb9fca53c46a356ca92bd9d43ddaeddfa3664a056d27)). That run used a fresh gate data directory, so it does not appear on the public board.
 
 ## Dashboard
 

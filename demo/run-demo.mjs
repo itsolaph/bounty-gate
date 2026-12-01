@@ -22,7 +22,7 @@ import { ensureAgent } from '../scripts/register-agent.mjs';
 // A fresh gate state per run (the per-agent challenge budget would otherwise carry over between runs).
 process.env.BOUNTY_GATE_DATA ??= path.join(REPO_ROOT, 'data', 'demo-gate', `run-${Date.now()}`);
 ignoreTransientUnhandled();
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'last-run.json');
+const OUT = process.env.DEMO_OUT ? path.resolve(process.env.DEMO_OUT) : path.join(path.dirname(fileURLToPath(import.meta.url)), 'last-run.json');
 const grpc = createGrpc();
 const run = { startedAt: new Date().toISOString(), network: 'concordium:testnet', steps: {}, checks: {} };
 let failures = 0;
