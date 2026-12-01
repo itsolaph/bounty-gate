@@ -245,11 +245,11 @@ test('MCP over stdio: newline-delimited JSON-RPC forwarded to a gate over HTTP',
 });
 
 test('MCP: an unreachable gate is a tool error, and the arguments (identity proof) are never echoed', async () => {
-  const mcp = createMcpServer({ call: async () => { throw new Error('ECONNREFUSED 10.0.0.1'); } });
+  const mcp = createMcpServer({ call: async () => { throw new Error('ECONNREFUSED gate.internal:8402'); } });
   const r = await mcp.handle({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'submit_report', arguments: { programId: 'p', agentToken: '1', presentation: 'SECRET-PROOF', report: REPORT } } });
   assert.equal(r.result.isError, true);
   assert.equal(r.result.structuredContent.error, 'gate_unreachable');
-  assert.doesNotMatch(JSON.stringify(r), /SECRET-PROOF|ECONNREFUSED|10\.0\.0\.1/);
+  assert.doesNotMatch(JSON.stringify(r), /SECRET-PROOF|ECONNREFUSED|gate\.internal/);
 });
 
 test('agent card: A2A-style card at /.well-known/agent-card.json names the MCP endpoint, tools and attestation key', async () => {

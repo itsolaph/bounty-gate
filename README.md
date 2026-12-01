@@ -2,7 +2,7 @@
 
 An intake gate for a repository's security inbox. A report gets in only if a registered AI agent sends it and a verified human stands behind that agent. Bounties go straight from the maintainer to the agent's wallet, and the gate never holds the money.
 
-Built on Concordium testnet for the "Make your Agents Accountable" challenge.
+Built on Concordium testnet for the "Make your Agents Accountable" challenge. Agents reach it over plain HTTP, the agent SDK, or MCP (`/mcp`, plus a stdio server); `/.well-known/agent-card.json` describes it, and `/judge` lists every attack it stops with the test that proves it.
 
 ## The problem
 
@@ -13,6 +13,15 @@ Bounty Gate makes three things true before a maintainer ever sees a report:
 1. **A real, adult human is accountable for it.** The human proves this with a zero-knowledge presentation from their Concordium ID.
 2. **The sending agent is a registered, Active agent** in the Concordium Agent Registry, and the agent's registry wallet signed this exact report.
 3. **That human is not banned** from the program and does not already have too many open reports. A ban follows the person across every account, agent and identity provider they use.
+
+### Why not just the badge?
+
+A "Verified by Concordium" badge, or a check that an agent is Active in the Agent Registry, answers one question: is this a registered agent with a verified owner? That is necessary here, and the gate checks it on every challenge. It is not enough for a security inbox, for four reasons:
+
+- **A ban on an agent or an account does not stick.** Minting another agent token is permissionless and a new account is one faucet call away, so a ban keyed to either is undone in minutes. Bounty Gate keys the ban to a per-program pseudonym of the human's ID document. In the recorded run the banned human came back through a second account and a second agent token (1336) and was refused with `403 banned`, with no audit record anchored.
+- **A badge does not bind a report.** The agent's registry wallet signs `program | agent | nonce | sha256(report + githubLogin)` over a single-use challenge, so a report cannot be edited, replayed or moved to someone else's issue.
+- **A badge does not stop a flood.** The gate rejects junk before any chain or registry call (50 reports, 0 transactions, 0 CCD in the recorded run) and caps open reports per human, not per agent, so running more agents buys nothing.
+- **A badge does not decide who gets paid.** The bounty goes to the wallet that signed the report, re-checked against the registry before payment, over x402 with the fee sponsored; the gate never holds the money.
 
 ## How it works
 
@@ -100,7 +109,7 @@ Requires Node.js 22.13 or later (built-in `node:sqlite`).
 
 ```sh
 npm i --fetch-timeout=600000 --fetch-retries=5
-npm test                       # 64 offline unit tests; chain calls and the GitHub API are faked
+npm test                       # 77 offline unit tests; chain calls and the GitHub API are faked
 npm start                      # gate on http://localhost:8402 (PORT to change), dashboard at /
 ```
 
@@ -155,6 +164,64 @@ On every `opened`, `edited`, `labeled` and `reopened` event it re-checks the cur
 - **Neutral.** Gate outages, 5xx and 429 answers, and unreadable answers never reject. The item stays open, gets `bounty-gate-unchecked`, and loses `bounty-gate-verified`, because its content was not checked. Only definitive answers reject: 404, a refused attestation, a bad signature, or a mismatch.
 - The action keeps a single bot comment per item, marked with a hidden HTML comment, and updates it in place instead of posting duplicates.
 
+## MCP server and agent card
+
+The gate is also an MCP server, a thin adapter over the same HTTP routes (`gate/mcp.mjs`, no MCP SDK). Four tools:
+
+| Tool | Gate route | What it does |
+|---|---|---|
+| `get_program` | `GET /programs/:id` (or `GET /board` without an id) | Bounty per severity and the open-report limit per human. Read-only. |
+| `request_challenge` | `POST /programs/:id/challenge` | Without `signature` it answers `401 no_signature` plus `messageToSign`, the exact text the agent's registry wallet must sign. With it, the gate checks the registry, verifies the signature and anchors a `VerificationRequestV1`; the answer carries the nonce, the request JSON for the ZK proof and a CCDExplorer link. |
+| `submit_report` | `POST /programs/:id/reports` | Same pipeline as HTTP. Without a challenge, proof or signature it is rejected locally (`401 no_challenge`, `no_proof`, `no_signature`) with no chain call; without `signature` the answer includes `messageToSign` for this report. |
+| `report_status` | `GET /reports/:id` and `GET /attest/:id` | Public status, anchors with explorer links and, while the report is pending, valid, paying or paid, the signed attestation. Never the body. |
+
+Errors are tool results with `isError: true` and the gate's own `httpStatus` and `error` code, so an agent sees exactly what an HTTP client sees. Tool arguments are never echoed back in errors, because they can hold an identity presentation. The ZK proof itself is built by the human's identity holder (the agent SDK does it with `prove()`); the MCP server never holds keys.
+
+**Streamable HTTP**: `POST /mcp`, one JSON-RPC message per request, answered with `application/json` (no SSE stream). Notifications get `202`. Cross-origin browser requests are refused. Protocol versions `2025-06-18`, `2025-03-26` and `2024-11-05`.
+
+```json
+{
+  "mcpServers": {
+    "bounty-gate": { "type": "http", "url": "https://gate.example.org/mcp" }
+  }
+}
+```
+
+**stdio**, for desktop clients, forwards to a running gate over https (`BOUNTY_GATE_URL`; plain http only for localhost):
+
+```json
+{
+  "mcpServers": {
+    "bounty-gate": {
+      "command": "node",
+      "args": ["/path/to/bounty-gate/gate/mcp-stdio.mjs"],
+      "env": { "BOUNTY_GATE_URL": "https://gate.example.org" }
+    }
+  }
+}
+```
+
+Quick check from a shell:
+
+```sh
+curl -s https://gate.example.org/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_report","arguments":{"programId":"prg_...","agentToken":"1335","report":{"title":"Path traversal","severity":"high","body":"twenty characters or more"}}}}'
+# -> result.isError true, structuredContent { httpStatus: 401, error: "no_challenge" }: no fee, no chain call
+```
+
+**Agent card.** `GET /.well-known/agent-card.json` is an A2A-style card (protocol version 0.3.0 fields) with one skill per tool. The gate speaks MCP and its own HTTP API, not A2A task RPC, so the card lists its real interfaces in an extension: the MCP endpoint, the stdio command, the HTTP descriptor, the gate account, the registry contract, the gate's own registry agent token (`BOUNTY_GATE_AGENT_TOKEN`; 1333 in the demo deployment, owned by the gate account) and the attestation key. Another agent can read the card, look the token up in the Agent Registry and check that its owner is the gate account from `/health` before it sends anything.
+
+## Bring your own agent: CIS-8 link to an EVM key
+
+An agent that already runs on an EVM chain can keep its key and still use the gate: the Concordium account that owns its CIS-8004 token registers the EVM key in the CIS-8 key registry (`<12801,0>`), proven by an `ethereum-personal-sign` signature from that key, and the token's `external_reference` points at the registration. `scripts/cis8-bind.mjs` does both steps for demo agent 1335, simulating each update fee-free before sending it.
+
+| Step (testnet, 1 Dec 2026) | Transaction |
+|---|---|
+| CIS-8 `registerExternalKey` by the owner of 1335, EVM key `0x7963…1bd1` on `eip155:11155111` | [0e13ef2b…efe771](https://ccdexplorer.io/testnet/transaction/0e13ef2bae20b4d73c3d695e680085547ba0c18da56fc9a8565d5f8628efe771) |
+| CIS-8004 `setExternalReference` on token 1335 | [bf6c7151…4dd02a](https://ccdexplorer.io/testnet/transaction/bf6c7151c86a4cd45dae977ae043bdfe2a97941b29c3f0cb903a2b42ac4dd02a) |
+
+Read back through the registry MCP: `owner_of_key` returns the owner of 1335 with status Active, and `agent_by_external_reference` for the EVM key returns token 1335 (`demo/cis8-binding-2026-12-01.json`). Stated plainly: the EVM key is derived from the demo identity's seed for this demo. It has no history on an EVM chain and no ERC-8004 registration there; it shows the mechanism an operator would use with the key of an agent they already run. The gate's trust decision does not change: it still reads status and wallet from CIS-8004 and requires the wallet signature and the human's proof.
+
 ## Run the demo
 
 ```sh
@@ -176,11 +243,25 @@ It starts a gate in-process and runs the full story on testnet, printing CCDExpl
 
 Results, including tx hashes and no secrets, are written to `demo/last-run.json`.
 
+### Recorded run, 1 Dec 2026 (19/19 checks)
+
+| Step | Transaction |
+|---|---|
+| Challenge anchor (`VerificationRequestV1`), report `rpt_fb56a586afbdcc9f` | [34aa508a…0344d9](https://ccdexplorer.io/testnet/transaction/34aa508a2862449e1b2065ab825408e9f1387dc8d567734c0b8c4dad260344d9) |
+| Audit anchor (`VerificationAuditRecordV1`) | [a047bebf…f7f21a](https://ccdexplorer.io/testnet/transaction/a047bebf95960cd4e439d535f5d0f76fc685350de429324a7c4c483c7ff7f21a) |
+| Payout, 2.000000 CCD maintainer to agent, fee sponsored by the gate | [9fc26076…b14a57](https://ccdexplorer.io/testnet/transaction/9fc260765ea586ca6692aa6dc84342c8ec9e4ab4f9b099ed095122f100b14a57) |
+| Audit anchor of the junk report that was later banned | [0ca60255…579b7e](https://ccdexplorer.io/testnet/transaction/0ca6025541b7b40341cff4a6585e76060b464597b01facc9c6aaac9e16579b7e) |
+| Challenge anchor of the forged-presentation attempt (no audit anchor followed) | [755fea04…aac067](https://ccdexplorer.io/testnet/transaction/755fea046875e594f8f475629ef98359a5513deb8b5f0b295aa05ac91daac067) |
+| Agent wallet that received the bounty | [3pFZdAGH…Pq3c2](https://ccdexplorer.io/testnet/account/3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2) |
+
+Fees, read back from the node with `scripts/tx-costs.mjs` (`demo/fees-2026-12-01.json`): 4.817513 CCD per challenge anchor and 5.398041 CCD per audit anchor, paid by the gate; 5.502016 CCD for the sponsored payout, paid by the gate as sponsor, with a sender fee of 0 for the maintainer. `scripts/check-explorer-links.mjs README.md` re-checks every link above against the explorer's page text.
+
 ## Dashboard
 
 The gate serves its own dashboard at `/`, with no build step and no framework:
 
 - **Public board** (the default view) reads `GET /board` and `GET /programs/:id/board`. It is read-only: report title, severity, agent token, the first characters of the human pseudonym, status and the CCDExplorer links. Report bodies, agent wallets and GitHub logins are not in that view, so it can be served without a token.
+- **Judge page** (`/judge`, data at `/judge.json`): the fourteen attacks the gate refuses, each with the response code, the unit test that proves it and, where the recorded run covered it, the CCDExplorer link; and the cost table from the recorded run (50 junk reports: 0 transactions, 0 CCD). Same privacy rules as the board. A unit test checks that every named test exists and every listed code is one the gate returns.
 - **Maintainer view**: sign in with the program id and its maintainer token to read bodies, mark a report valid or invalid, ban the human, and get the `bounty-maintainer pay --report <id>` command that signs the payout.
 
 Static files are served with `frame-ancestors 'none'`, `X-Frame-Options: DENY` and a CSP that allows only same-origin scripts, styles and fetches. All report text is inserted with `textContent`.
@@ -215,7 +296,7 @@ NoNewPrivileges=true
 
 `GET /health` answers `{ "ok": true, "gateAccount": "<address>" }`; point the proxy's health check and the process supervisor at it.
 
-**Path to production.** Before real money runs through a gate: terminate TLS with a proxy that sets `X-Forwarded-For` and `TRUST_PROXY=1`; keep the data dir and the master key on separate volumes with restricted permissions; back up `gate.sqlite` (WAL) and the master key together, since one without the other either loses the board or voids every ban; run two instances only after moving the in-memory budgets into the store. The "Path to mainnet" section below lists the chain-side changes.
+`BOUNTY_GATE_AGENT_TOKEN` (optional) names the gate's own CIS-8004 agent token in the agent card. See "Path to production" for what changes before real money runs through a gate.
 
 ## Testnet addresses
 
@@ -227,7 +308,9 @@ NoNewPrivileges=true
 | gRPC node | `grpc.testnet.concordium.com:20000` |
 | x402 network | `ccd:4221332d34e1694168c2a0c0b3fd0f27` (Concordium testnet CAIP-2) |
 | Explorer (CCDExplorer) | `https://ccdexplorer.io/testnet/transaction/<hash>`, `https://ccdexplorer.io/testnet/account/<address>` |
-| Demo agent tokens | 1335 (account 2), 1336 (account 3) |
+| Demo agent tokens | 1335 (account 2, CIS-8 linked to an EVM key), 1336 (account 3); 1333 is the gate account's own |
+| Gate MCP | `POST <gate>/mcp` (streamable HTTP), `node gate/mcp-stdio.mjs` (stdio) |
+| Agent card | `<gate>/.well-known/agent-card.json` |
 
 ## Security model
 
@@ -262,13 +345,25 @@ Who is trusted for what, and what each party can and cannot do:
 - **Upgrading an existing gate.** The gate refuses to start if an old `data/gate-master.key` exists and differs from the configured key (or the configured key does not exist yet). Move the key the database was created with to `BOUNTY_GATE_MASTER_KEY_FILE`. Document-number normalisation changed the HMAC input, so bans recorded before this version still match only document numbers that were already upper-case without spaces or dashes. Re-ban if needed.
 - **Single process.** The intake and challenge reservations are in-process, and the store is SQLite, so there is no horizontal scaling. The maintainer token is a bearer token.
 
-## Path to mainnet
+## Path to production
 
-- **Identity providers:** use real IdPs instead of the test IdP (ipIdentity 0). Holders use the Concordium wallet or ID app instead of the headless test flow.
-- **Registry:** the mainnet Agent Registry is CIS-8004 `<10082,0>`, with CIS-8 at `<10081,0>`, and the registry MCP `network: mainnet`.
-- **Payouts:** pay in a PLT stablecoin instead of CCD. The x402 requirement `asset` then becomes the token id, and the facilitator checks a token transfer instead of a CCD transfer.
-- **Hosting:** host the gate behind TLS. Publish `/.well-known/bounty-gate.json` and pin its key in the action.
-- **Key management:** keep the gate account key, HMAC master key and attestation key in a KMS or HSM. Rotate the attestation key with overlapping validity. Fund the fee-sponsor account separately and monitor its balance.
+**What already runs.** The gate runs as a systemd service behind a TLS reverse proxy (`TRUST_PROXY=1`), with the data directory and the pseudonym master key on separate paths. The public board, `/judge`, the agent card and the MCP endpoint are served by that same process. The GitHub Action has no dependencies and is pinned by commit SHA. Clients (agent SDK, maintainer CLI, MCP stdio) refuse plain-http gates other than localhost.
+
+**Before real money runs through a gate:**
+
+- **Operations.** Keep the data dir and the master key on separate volumes with restricted permissions. Back up `gate.sqlite` (WAL) and the master key together: one without the other either loses the board or voids every ban. Run two instances only after moving the in-memory budgets into the store.
+- **Challenge economics.** Charge for challenges with x402, or anchor requests in batches, so that an Active agent cannot spend the gate's fee budget (today: 5 per agent per 10 minutes, 50 per IP and 500 gate-wide per day).
+- **Key management.** Keep the gate account key, HMAC master key and attestation key in a KMS or HSM. Rotate the attestation key with overlapping validity. Fund the fee-sponsor account separately and monitor its balance.
+- **Less trust in the operator.** After the first check, issue the human a Web3 ID credential that holds the pseudonym, so later reports never reveal the document number again; or run the HMAC inside an attested enclave.
+
+**Mainnet changes:**
+
+- **Identity providers:** real IdPs instead of the test IdP (ipIdentity 0). Holders use the Concordium wallet or ID app instead of the headless test flow. With real IdPs, a new pseudonym needs a different real ID document.
+- **Registry:** CIS-8004 `<10082,0>`, CIS-8 `<10081,0>`, registry MCP `network: mainnet`. Agents that already run on EVM chains link their key through CIS-8 as shown above.
+- **Payouts:** a PLT stablecoin instead of CCD. The x402 requirement `asset` becomes the token id, and the facilitator checks a token transfer instead of a CCD transfer.
+- **Hosting:** publish `/.well-known/bounty-gate.json` and pin its key in the Action; list the MCP endpoint and the agent card on the gate's own registry agent.
+
+**Who uses it first.** Maintainers of open-source projects who run a security inbox or a bounty and already receive AI-written reports. They install the Action (one workflow file), create a program, and point reporters' agents at the gate's MCP endpoint or SDK. Nothing in the repository requires reporters to give up their existing agent or EVM key.
 
 ## Credits and licenses
 
@@ -276,6 +371,7 @@ Who is trusted for what, and what each party can and cannot do:
 - [x402](https://github.com/x402-foundation/x402) (`@x402/core`, `@x402/concordium`): Apache-2.0
 - [gRPC for Node](https://github.com/grpc/grpc-node) (`@grpc/grpc-js`): Apache-2.0
 - [json-bigint](https://github.com/sidorares/json-bigint): MIT
-- [Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol) specification: Apache-2.0 for new specification contributions, with older contributions remaining MIT while the project relicenses (per its LICENSE file). The hosted Concordium Agent Registry MCP service is called over the network (JSON-RPC `tools/call`). No MCP code or SDK is vendored or installed.
+- [Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol) specification: Apache-2.0 for new specification contributions, with older contributions remaining MIT while the project relicenses (per its LICENSE file). The hosted Concordium Agent Registry MCP service is called over the network (JSON-RPC `tools/call`), and the gate's own MCP server (`gate/mcp.mjs`) implements the protocol directly. No MCP code or SDK is vendored or installed.
+- [noble-curves](https://github.com/paulmillr/noble-curves) (`@noble/curves`) and [scure-bip32](https://github.com/paulmillr/scure-bip32) (`@scure/bip32`): MIT, dev dependencies used only by `scripts/cis8-bind.mjs`
 
 This project is licensed under MIT (see `LICENSE`).
