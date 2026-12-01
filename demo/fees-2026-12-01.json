@@ -1,0 +1,67 @@
+{
+  "source": "scripts/tx-costs.mjs (finalized outcomes read from the Concordium testnet node)",
+  "readAt": "2026-12-02",
+  "run": "demo/last-run.json (2026-12-01)",
+  "transactions": [
+    {
+      "hash": "34aa508a2862449e1b2065ab825408e9f1387dc8d567734c0b8c4dad260344d9",
+      "type": "registerData",
+      "sender": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq",
+      "senderFeeMicroCcd": "4817513",
+      "sponsor": null,
+      "sponsorFeeMicroCcd": null,
+      "energy": "556",
+      "ok": true,
+      "what": "challenge anchor (VerificationRequestV1), accepted report",
+      "block": "55e1cba5a0be60f5576e986bcff37f0ca707b7b719f10e7abf382690df52e376"
+    },
+    {
+      "hash": "a047bebf95960cd4e439d535f5d0f76fc685350de429324a7c4c483c7ff7f21a",
+      "type": "registerData",
+      "sender": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq",
+      "senderFeeMicroCcd": "5398041",
+      "sponsor": null,
+      "sponsorFeeMicroCcd": null,
+      "energy": "623",
+      "ok": true,
+      "what": "audit anchor (VerificationAuditRecordV1), accepted report",
+      "block": "9b23c8514d63fd54bbaf6ae3e0dafc0d716e10577c04b25c72a87a8d8e1a6134"
+    },
+    {
+      "hash": "9fc260765ea586ca6692aa6dc84342c8ec9e4ab4f9b099ed095122f100b14a57",
+      "type": "transfer",
+      "sender": "3FBE7LvfSiKBBjZiCXQUcE8j7pgdERWSYb1oqCFdYsWMby5CSD",
+      "senderFeeMicroCcd": "0",
+      "sponsor": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq",
+      "sponsorFeeMicroCcd": "5502016",
+      "energy": "635",
+      "ok": true,
+      "what": "bounty payout 2.000000 CCD, maintainer to agent, fee sponsored by the gate",
+      "block": "b36fb84a4b94c02742727312a2d3767d96f4b4703c68ccda4c75239f7144daa2"
+    },
+    {
+      "hash": "0ca6025541b7b40341cff4a6585e76060b464597b01facc9c6aaac9e16579b7e",
+      "type": "registerData",
+      "sender": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq",
+      "senderFeeMicroCcd": "5398041",
+      "sponsor": null,
+      "sponsorFeeMicroCcd": null,
+      "energy": "623",
+      "ok": true,
+      "what": "audit anchor of the junk report that was later banned",
+      "block": "7b07f88ec843b593b1d0704fdecdc4b1ded23648d0e667530a026ec05c4cff33"
+    },
+    {
+      "hash": "755fea046875e594f8f475629ef98359a5513deb8b5f0b295aa05ac91daac067",
+      "type": "registerData",
+      "sender": "49FKg14EuXDXFzfw33MNtriCWGLwZdprW9h9dN5b9QVuTiThrq",
+      "senderFeeMicroCcd": "4817513",
+      "sponsor": null,
+      "sponsorFeeMicroCcd": null,
+      "energy": "556",
+      "ok": true,
+      "what": "challenge anchor of the forged-presentation attempt (no audit anchored)",
+      "block": "887270fd1ab5a286d8270fe1193241d4248b43d283ed1e5edfb2cab27efd9939"
+    }
+  ]
+}

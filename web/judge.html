@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bounty Gate · for judges</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Bounty Gate · what it stops</h1>
+    <p class="sub">Each attack below is refused by code in this repository. The response is what the gate answers; the test
+      named next to it runs offline with <code>npm test</code>; where the recorded testnet run covered it, the CCDExplorer link
+      is the on-chain trace.</p>
+  </header>
+
+  <section>
+    <div class="bar">
+      <h2>Cost of an attack</h2>
+      <span id="runLine" class="hint"></span>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Scenario</th><th>Transactions</th><th>Gate pays</th><th>Maintainer pays</th><th>Evidence</th></tr>
+      </thead>
+      <tbody id="costRows"></tbody>
+    </table>
+    <p class="note">Fees are the testnet fees charged for the recorded transactions, read back from the node. Junk never reaches the
+      chain: the gate account's nonce and balance were unchanged across all fifty rejections.</p>
+  </section>
+
+  <section>
+    <div class="bar">
+      <h2>Named attacks</h2>
+      <span id="attackCount" class="hint"></span>
+    </div>
+    <table class="judge">
+      <thead>
+        <tr><th>Attack</th><th>Gate answers</th><th>Stopped by</th><th>On chain</th><th>Proof</th></tr>
+      </thead>
+      <tbody id="attackRows"></tbody>
+    </table>
+    <p class="note">Same privacy rules as the public board: no report bodies, no wallets or account addresses, no GitHub logins.
+      Machine-readable: <a href="/judge.json">/judge.json</a>.</p>
+  </section>
+
+  <section class="how">
+    <h3>Try it from an agent</h3>
+    <ol>
+      <li><b>MCP.</b> Point any MCP client at <code>/mcp</code> (streamable HTTP) and call <code>submit_report</code> with no proof: <code>401 no_proof</code>, no chain call.</li>
+      <li><b>Agent card.</b> <a href="/.well-known/agent-card.json">/.well-known/agent-card.json</a> lists the tools, the gate account and the attestation key.</li>
+      <li><b>Stamps.</b> <code>report_status</code> returns the signed attestation; verify it against <a href="/.well-known/bounty-gate.json">the published key</a>.</li>
+      <li><b>Board.</b> The <a href="/">public board</a> shows every accepted, paid and banned report with its anchors.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Bounty Gate · Concordium testnet · protocol <span class="mono">bounty-gate/v1</span></span>
+    <span><a href="/">board</a> · <a href="https://github.com/itsolaph/bounty-gate">source</a> · <a href="/judge.json">judge.json</a></span>
+  </footer>
+  <p id="error" role="alert"></p>
+  <script src="/judge.js" type="module"></script>
+</body>
+</html>

@@ -60,3 +60,7 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
 dialog { max-width: 720px; border: 1px solid var(--ink); padding: 1.5rem; background: var(--paper); }
 dialog pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); padding: 0.75rem; }
 #error { color: var(--bad); }
+.small { font-size: 0.85rem; }
+.strong { font-weight: 600; }
+table.judge td:first-child { min-width: 14rem; }
+table.judge td:nth-child(2) { white-space: nowrap; }
