@@ -2,7 +2,7 @@
 // that transaction or account (ccdexplorer answers 200 even for unknown hashes, so the page text is checked).
 //   node scripts/check-explorer-links.mjs README.md docs/*.md ...
 // Transaction pages must not say "Can't find" and must show "Success" plus the block hash prefix read from
-// the node (scripts/tx-costs.mjs output in demo/fees-*.json, when the hash is listed there).
+// the node (scripts/tx-costs.mjs output kept in demo/*.json evidence files, when the hash is listed there).
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../lib/config.mjs';
@@ -18,7 +18,7 @@ for (const f of files) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(re)) links.set(m[0], { kind: m[1], id: m[2], file: f });
 }
 const blocks = {};
-for (const f of fs.readdirSync(path.join(REPO_ROOT, 'demo')).filter((x) => /^fees-.*\.json$/.test(x))) {
+for (const f of fs.readdirSync(path.join(REPO_ROOT, 'demo')).filter((x) => x.endsWith('.json'))) {
   for (const t of JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'demo', f), 'utf8')).transactions ?? []) if (t.block) blocks[t.hash] = t.block;
 }
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

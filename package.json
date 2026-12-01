@@ -25,5 +25,9 @@
     "@x402/concordium": "2.31.0",
     "@x402/core": "2.31.0",
     "json-bigint": "1.0.0"
+  },
+  "devDependencies": {
+    "@noble/curves": "^1.9.7",
+    "@scure/bip32": "^1.7.0"
   }
 }
