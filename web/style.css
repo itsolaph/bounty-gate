@@ -63,4 +63,4 @@ dialog pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--li
 .small { font-size: 0.85rem; }
 .strong { font-weight: 600; }
 table.judge td:first-child { min-width: 14rem; }
-table.judge td:nth-child(2) { white-space: nowrap; }
+table.judge td:nth-child(2) { min-width: 12rem; }

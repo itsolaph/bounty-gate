@@ -32,7 +32,7 @@ export const ATTACKS = [
       T('test/gate.test.mjs', 'per-IP and gate-wide daily anchor budgets, reserved before the await'),
       T('test/gate.test.mjs', 'challenge rate limit holds under concurrent requests'),
     ],
-    run: 'b',
+    run: 'b2',
   },
   {
     id: 'unregistered-agent',
@@ -194,6 +194,7 @@ export function buildJudge({
   const s = run?.steps ?? {};
   const evidence = {
     b: [],
+    b2: [],
     d: [txLink('payout, 2.000000 CCD to the agent, fee sponsored', s.d?.payoutTx)],
     e: [txLink('audit anchor of the report that was later banned', s.e?.junkAuditTx)],
     f: [txLink('the challenge that was replayed (request anchor)', s.c?.requestTx)],
@@ -201,8 +202,9 @@ export function buildJudge({
   };
   const notes = {
     b: s.b ? `${s.b.rejected} reports rejected (${Object.entries(s.b.reasons ?? {}).map(([k, v]) => `${v} ${k}`).join(', ')}); `
-      + `${s.b.challengeSpamRejected} unsigned or wrong-wallet challenge requests rejected; gate nonce ${s.b.gateNonceBefore} -> ${s.b.gateNonceAfter}, `
-      + `fees ${s.b.gateFeesMicroCcd} microCCD` : null,
+      + `gate nonce ${s.b.gateNonceBefore} -> ${s.b.gateNonceAfter}, fees ${s.b.gateFeesMicroCcd} microCCD` : null,
+    b2: s.b ? `${s.b.challengeSpamRejected} challenge requests rejected (${Object.entries(s.b.challengeSpamReasons ?? {}).map(([k, v]) => `${v} ${k}`).join(', ')}); `
+      + 'nothing anchored' : null,
     d: s.d ? `maintainer ${s.d.deltasMicroCcd?.maintainer} microCCD, agent +${s.d.deltasMicroCcd?.agent} microCCD, gate ${s.d.deltasMicroCcd?.gate} microCCD (sponsor fee only)` : null,
     e: s.e ? `comeback through a second account and agent token: ${s.e.comeback}` : null,
     f: s.f ? `${s.f.status} ${s.f.error}` : null,
@@ -254,7 +256,7 @@ export function buildJudge({
       id: a.id, name: a.name, attempt: a.attempt, stoppedBy: a.stoppedBy, chainCost: a.chainCost,
       responses: a.responses.map(([status, code]) => ({ status, code })),
       tests: a.tests,
-      recorded: a.run && run ? { step: a.run, note: notes[a.run] ?? null, evidence: (evidence[a.run] ?? []).filter(Boolean) } : null,
+      recorded: a.run && run ? { step: a.run.slice(0, 1), note: notes[a.run] ?? null, evidence: (evidence[a.run] ?? []).filter(Boolean) } : null,
     })),
     costs,
     feesSource: fees ? 'finalized transaction summaries read back from the testnet node (scripts/tx-costs.mjs)' : null,
