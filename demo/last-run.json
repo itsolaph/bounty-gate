@@ -1,9 +1,9 @@
 {
-  "startedAt": "2026-11-21T02:11:31.812Z",
+  "startedAt": "2026-12-01T06:24:31.175Z",
   "network": "concordium:testnet",
   "steps": {
     "a": {
-      "programId": "prg_b5ae03af69a95cc0"
+      "programId": "prg_dd591a192373c190"
     },
     "b": {
       "rejected": 50,
@@ -18,33 +18,33 @@
         "signature_mismatch": 5,
         "no_signature": 5
       },
-      "gateNonceBefore": "54",
-      "gateNonceAfter": "54",
+      "gateNonceBefore": "60",
+      "gateNonceAfter": "60",
       "gateFeesMicroCcd": "0"
     },
     "c": {
-      "reportId": "rpt_48ef841561b79e49",
-      "requestTx": "93380130094d4c31a69b68b40830decfb3003f0e03165a82b561d22b028c6df5",
-      "auditTx": "e8c33df79fd03d1ed3b3fecb196c07a69d1992d7d9032d61accd812324dd1809",
+      "reportId": "rpt_fb56a586afbdcc9f",
+      "requestTx": "34aa508a2862449e1b2065ab825408e9f1387dc8d567734c0b8c4dad260344d9",
+      "auditTx": "a047bebf95960cd4e439d535f5d0f76fc685350de429324a7c4c483c7ff7f21a",
       "attestation": {
-        "payload": "{\"v\":2,\"type\":\"bounty-gate-attestation\",\"reportId\":\"rpt_48ef841561b79e49\",\"programId\":\"prg_b5ae03af69a95cc0\",\"agentToken\":\"1335\",\"githubLogin\":\"demo-reporter\",\"status\":\"pending\",\"bodySha256\":\"b16695eccbdc14a339486cfaf572d0c0af282115d927b3ad66cdde9b7af8f45f\",\"reportDigest\":\"0b5a9a805a78d46165ad5563b6b846bbcb739e8241c6286fc6976f18420dfefc\",\"auditTx\":\"e8c33df79fd03d1ed3b3fecb196c07a69d1992d7d9032d61accd812324dd1809\",\"ts\":1795227101895,\"issuedAt\":1795227103126}",
-        "signature": "D-P6gWX3caUj3CUrvuDplNikZhnO2trO7N_b9UBnuT3SVbN-RpG6KKMT9CIl9i3pPuDlirUaNfyxRzCqfw8oAw",
+        "payload": "{\"v\":2,\"type\":\"bounty-gate-attestation\",\"reportId\":\"rpt_fb56a586afbdcc9f\",\"programId\":\"prg_dd591a192373c190\",\"agentToken\":\"1335\",\"githubLogin\":\"demo-reporter\",\"status\":\"pending\",\"bodySha256\":\"b16695eccbdc14a339486cfaf572d0c0af282115d927b3ad66cdde9b7af8f45f\",\"reportDigest\":\"0b5a9a805a78d46165ad5563b6b846bbcb739e8241c6286fc6976f18420dfefc\",\"auditTx\":\"a047bebf95960cd4e439d535f5d0f76fc685350de429324a7c4c483c7ff7f21a\",\"ts\":1796106279993,\"issuedAt\":1796106281174}",
+        "signature": "rR3O4XhoYkFqZ5QD0rTTJ2rkY0fwHxTVaz3j8mp5rrw_EeqjmYEbqYPhWodsUEGwMP5IQ1MfbVCBKKIb88yyAg",
         "publicKey": "2D9tFszm_5tSXsbvdEEDBUnGmjYq7dMxixQ8YOFvl-g"
       }
     },
     "d": {
-      "payoutTx": "56f421b161bbc9cf04c52dd1a7d1f40a4ae4daf30ea22fd7093cec3f5b8f4c8c",
+      "payoutTx": "9fc260765ea586ca6692aa6dc84342c8ec9e4ab4f9b099ed095122f100b14a57",
       "amountMicroCcd": "2000000",
       "payTo": "3pFZdAGH6JRc5rcN9Gh6RxrTdBZKfePZkWcfEZgrUJkTSPq3c2",
       "deltasMicroCcd": {
         "maintainer": "-2000000",
         "agent": "2000000",
-        "gate": "-4856180"
+        "gate": "-5502016"
       }
     },
     "e": {
-      "junkReportId": "rpt_bd4f4865f8f3f76f",
-      "junkAuditTx": "dc0add233e023ac42559e26311eb2fe9207fb0a8e94b21d262846c4976bf3fc4",
+      "junkReportId": "rpt_5c454c3c80ee4b52",
+      "junkAuditTx": "0ca6025541b7b40341cff4a6585e76060b464597b01facc9c6aaac9e16579b7e",
       "comeback": "banned"
     },
     "f": {
@@ -54,7 +54,7 @@
     "g": {
       "status": 401,
       "error": "proof_invalid",
-      "challengeTx": "aa84a70d7c62297601f8b5195af933ba3e5b00cf7309d3cd397ace325550a4b3"
+      "challengeTx": "755fea046875e594f8f475629ef98359a5513deb8b5f0b295aa05ac91daac067"
     }
   },
   "checks": {
@@ -88,6 +88,6 @@
       "wallet": "3xZj2tZLy1vgDT6JMJYsnnVmEY1DzSAUVVzYeuCwNHpw6Xtf7u"
     }
   },
-  "finishedAt": "2026-11-21T02:12:23.202Z",
+  "finishedAt": "2026-12-01T06:25:21.248Z",
   "result": "pass"
 }

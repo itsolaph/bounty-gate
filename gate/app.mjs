@@ -31,6 +31,8 @@ export function createHandler({ service, attestationKey, publicUrl, info = {}, t
     })],
     ['POST', /^\/programs$/, ({ body }) => ({ status: 201, body: service.createProgram(body) })],
     ['GET', /^\/programs\/([\w-]+)$/, ({ m }) => ({ body: service.publicProgram(m[1]) })],
+    ['GET', /^\/board$/, () => ({ body: { programs: service.publicPrograms() } })],
+    ['GET', /^\/programs\/([\w-]+)\/board$/, ({ m }) => ({ body: service.publicBoard(m[1]) })],
     ['GET', /^\/programs\/([\w-]+)\/challenge$/, () => {
       throw new GateError(405, 'signature_required', 'POST { agentToken, ts, signature } signed by the agent registry wallet');
     }],

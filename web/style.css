@@ -38,6 +38,25 @@ td.actions button { margin-right: 0.3rem; padding: 0.2rem 0.55rem; font-size: 0.
 .status.paid, .status.valid { color: var(--ok); }
 .status.banned { color: var(--bad); }
 a { color: var(--accent); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(16rem, 1fr); gap: 2rem; align-items: start; }
+.card { border: 1px solid var(--line); background: #fff; padding: 1rem 1.15rem; margin-bottom: 1.25rem; }
+.card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: normal; margin: 0 0 0.6rem; }
+.card h3.tight { margin-top: 1rem; }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.9rem; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; text-align: right; }
+table.kv { font-size: 0.9rem; }
+table.kv td { padding: 0.3rem 0; }
+table.kv td:last-child { text-align: right; }
+@media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+.how { margin-top: 2.25rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.how h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: normal; margin: 0 0 0.9rem; }
+.how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; counter-reset: step; }
+.how li { counter-increment: step; font-size: 0.9rem; color: var(--muted); }
+.how li::before { content: counter(step, decimal-leading-zero); display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.75rem; color: var(--accent); margin-bottom: 0.35rem; }
+.how li b { color: var(--ink); font-weight: normal; }
+footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2.25rem; padding-top: 0.9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 780px) { .how ol { grid-template-columns: 1fr 1fr; } }
 dialog { max-width: 720px; border: 1px solid var(--ink); padding: 1.5rem; background: var(--paper); }
 dialog pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); padding: 0.75rem; }
 #error { color: var(--bad); }

@@ -366,3 +366,24 @@ test('maintainer endpoints require the program token', async () => {
   assert.equal(pub.body, undefined, 'public view does not leak the report body');
   assert.equal(pub.pseudonym, undefined);
 });
+
+test('public board: read-only, no body, wallet or GitHub login, and no token needed', async () => {
+  const ctx = await setup();
+  const { programId } = ctx.service.createProgram({ name: 'p', repo: 'demo-org/demo-repo' });
+  const r = await ctx.service.submitReport(programId, await buildSubmission(ctx, programId, 101, HUMAN_1));
+  const board = ctx.service.publicBoard(programId);
+  assert.equal(board.programId, programId);
+  assert.equal(board.reports.length, 1);
+  const row = board.reports[0];
+  assert.equal(row.reportId, r.reportId);
+  assert.equal(row.status, 'pending');
+  assert.match(row.auditTx, /^[0-9a-f]{64}$/);
+  for (const k of ['body', 'agentWallet', 'githubLogin', 'payTo', 'pseudonym', 'tokenHash']) {
+    assert.equal(row[k], undefined, `public board must not expose ${k}`);
+  }
+  assert.equal(row.pseudonymPrefix.length, 12);
+  const programs = ctx.service.publicPrograms();
+  assert.equal(programs.length, 1);
+  assert.equal(programs[0].tokenHash, undefined, 'public program list must not expose the token hash');
+  assert.throws(() => ctx.service.publicBoard('prg_missing'), (e) => e.code === 'program_not_found');
+});

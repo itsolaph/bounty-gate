@@ -9,5 +9,6 @@ spike/s1_page.html
 PROGRESS.md
 STOP-*.txt
 data/
+data-live/
 run.*
 log.jsonl

@@ -56,6 +56,7 @@ export function openStore(file = ':memory:') {
   const s = {
     insertProgram: q('INSERT INTO programs (id,name,repo,token_hash,bounties,max_open,created_at) VALUES (?,?,?,?,?,?,?)'),
     getProgram: q('SELECT * FROM programs WHERE id=?'),
+    listPrograms: q('SELECT * FROM programs ORDER BY created_at DESC LIMIT 50'),
     insertChallenge: q('INSERT INTO challenges (nonce,program_id,agent_token,request_json,request_tx,expires_at,created_at) VALUES (?,?,?,?,?,?,?)'),
     getChallenge: q('SELECT * FROM challenges WHERE nonce=?'),
     consumeChallenge: q('UPDATE challenges SET used_at=? WHERE nonce=? AND used_at IS NULL AND expires_at>?'),
@@ -106,6 +107,7 @@ export function openStore(file = ':memory:') {
     insertReport: (r) => s.insertReport.run(r.id, r.programId, String(r.agentToken), r.agentWallet, r.pseudonym, r.title, r.severity,
       r.body, r.bodySha256, r.status, r.requestTx, r.auditTx, r.attestationTs, r.createdAt, r.githubLogin ?? null),
     getReport: (id) => s.getReport.get(id),
+    listPrograms: () => s.listPrograms.all().map((r) => ({ ...r, bounties: JSON.parse(r.bounties) })),
     listReports: (programId) => s.listReports.all(programId),
     openCount: (programId, pseudonym) => s.openCount.get(programId, pseudonym).n,
     agentBanned: (programId, agentToken) => Boolean(s.agentBanned.get(programId, String(agentToken))),

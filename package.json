@@ -4,7 +4,7 @@
   "description": "Intake gate for security reports: a verified human behind every AI agent, payouts without escrow. Concordium testnet MVP.",
   "type": "module",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "MIT",
   "engines": {
     "node": ">=22.13"
   },

@@ -100,7 +100,7 @@ Requires Node.js 22.13 or later (built-in `node:sqlite`).
 
 ```sh
 npm i --fetch-timeout=600000 --fetch-retries=5
-npm test                       # 63 offline unit tests; chain calls and the GitHub API are faked
+npm test                       # 64 offline unit tests; chain calls and the GitHub API are faked
 npm start                      # gate on http://localhost:8402 (PORT to change), dashboard at /
 ```
 
@@ -176,6 +176,47 @@ It starts a gate in-process and runs the full story on testnet, printing CCDScan
 
 Results, including tx hashes and no secrets, are written to `demo/last-run.json`.
 
+## Dashboard
+
+The gate serves its own dashboard at `/`, with no build step and no framework:
+
+- **Public board** (the default view) reads `GET /board` and `GET /programs/:id/board`. It is read-only: report title, severity, agent token, the first characters of the human pseudonym, status and the CCDScan links. Report bodies, agent wallets and GitHub logins are not in that view, so it can be served without a token.
+- **Maintainer view**: sign in with the program id and its maintainer token to read bodies, mark a report valid or invalid, ban the human, and get the `bounty-maintainer pay --report <id>` command that signs the payout.
+
+Static files are served with `frame-ancestors 'none'`, `X-Frame-Options: DENY` and a CSP that allows only same-origin scripts, styles and fetches. All report text is inserted with `textContent`.
+
+## Running it as a service
+
+`gate/server.mjs` binds `127.0.0.1` and expects a TLS reverse proxy in front of it. Configuration is by environment variable:
+
+| Variable | Meaning |
+|---|---|
+| `PORT` | listen port (default 8402) |
+| `PUBLIC_URL` | public https origin; used in `/.well-known/bounty-gate.json` and as the x402 `resource` |
+| `BOUNTY_GATE_DATA` | directory for `gate.sqlite` and the attestation key |
+| `BOUNTY_GATE_MASTER_KEY_FILE` | pseudonym master key, outside the data dir (default `~/.config/bounty-gate/gate-master.key`) |
+| `BOUNTY_GATE_SECRETS` | directory with the testnet identity and account keys |
+| `TRUST_PROXY=1` | take the client IP from `X-Forwarded-For` (only behind a proxy you control) |
+
+A minimal unit:
+
+```ini
+[Service]
+User=bounty
+WorkingDirectory=/srv/bounty-gate
+Environment=PORT=8402
+Environment=PUBLIC_URL=https://gate.example.org
+Environment=BOUNTY_GATE_DATA=/var/lib/bounty-gate
+Environment=TRUST_PROXY=1
+ExecStart=/usr/bin/node gate/server.mjs
+Restart=on-failure
+NoNewPrivileges=true
+```
+
+`GET /health` answers `{ "ok": true, "gateAccount": "<address>" }`; point the proxy's health check and the process supervisor at it.
+
+**Path to production.** Before real money runs through a gate: terminate TLS with a proxy that sets `X-Forwarded-For` and `TRUST_PROXY=1`; keep the data dir and the master key on separate volumes with restricted permissions; back up `gate.sqlite` (WAL) and the master key together, since one without the other either loses the board or voids every ban; run two instances only after moving the in-memory budgets into the store. The "Path to mainnet" section below lists the chain-side changes.
+
 ## Testnet addresses
 
 | What | Address |
@@ -237,4 +278,4 @@ Who is trusted for what, and what each party can and cannot do:
 - [json-bigint](https://github.com/sidorares/json-bigint): MIT
 - [Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol) specification: Apache-2.0 for new specification contributions, with older contributions remaining MIT while the project relicenses (per its LICENSE file). The hosted Concordium Agent Registry MCP service is called over the network (JSON-RPC `tools/call`). No MCP code or SDK is vendored or installed.
 
-This project is licensed under Apache-2.0 (see `package.json`).
+This project is licensed under MIT (see `LICENSE`).

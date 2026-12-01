@@ -184,6 +184,29 @@ export function createService(deps) {
       return { programId: p.id, name: p.name, repo: p.repo, bountiesMicroCcd: p.bounties, maxOpenPerHuman: p.max_open };
     },
 
+    /** Programs for the read-only demo index: no maintainer token, no hashes. */
+    publicPrograms() {
+      return store.listPrograms().map((p) => ({
+        programId: p.id, name: p.name, repo: p.repo, bountiesMicroCcd: p.bounties, createdAt: p.created_at,
+      }));
+    },
+
+    /**
+     * Read-only program board, safe to serve without a maintainer token: no report bodies, no agent
+     * wallets and no GitHub logins. Used by the public demo dashboard.
+     */
+    publicBoard(id) {
+      const p = program(id);
+      return {
+        programId: p.id, name: p.name, repo: p.repo, bountiesMicroCcd: p.bounties, maxOpenPerHuman: p.max_open,
+        reports: store.listReports(p.id).map((r) => ({
+          reportId: r.id, agentToken: r.agent_token, severity: r.severity, title: r.title, status: r.status,
+          pseudonymPrefix: r.pseudonym.slice(0, 12), requestTx: r.request_tx, auditTx: r.audit_tx,
+          payoutTx: r.payout_tx, createdAt: r.created_at, decidedAt: r.decided_at,
+        })),
+      };
+    },
+
     /**
      * Anchors a VerificationRequestV1 (one gate-paid transaction). The caller must prove control of the
      * agent's registry wallet by signing (program, agent token, ts); the signed request is single-use.

@@ -12,17 +12,68 @@
     <p class="sub">Security report intake. Every report below was sent by a registry agent with a verified human behind it.</p>
   </header>
 
-  <form id="login">
-    <label>Program id <input id="programId" name="programId" required placeholder="prg_…" autocomplete="off"></label>
-    <label>Maintainer token <input id="token" name="token" type="password" required autocomplete="off"></label>
-    <button type="submit">Open</button>
-  </form>
+  <section id="public">
+    <div class="bar">
+      <h2 id="publicName">Programs</h2>
+      <span id="publicCounts"></span>
+      <button id="publicRefresh" type="button">Refresh</button>
+    </div>
+    <div class="grid">
+      <div>
+        <table>
+          <thead>
+            <tr><th>Received</th><th>Report</th><th>Severity</th><th>Agent</th><th>Human</th><th>Status</th><th>Chain</th></tr>
+          </thead>
+          <tbody id="publicRows"></tbody>
+        </table>
+        <p class="note">Read-only board. “Human” is the first characters of a per-program pseudonym; the gate never stores
+          identity data. Report bodies, agent wallets and GitHub logins stay with the maintainer.</p>
+      </div>
+      <aside>
+        <div class="card">
+          <h3>Program</h3>
+          <dl id="programFacts"></dl>
+          <h3 class="tight">Bounty per severity</h3>
+          <table class="kv" id="bountyRows"></table>
+        </div>
+        <div class="card">
+          <h3>Gate</h3>
+          <dl id="gateFacts"></dl>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="how">
+    <h3>What the gate checks before a report is stored</h3>
+    <ol>
+      <li><b>Registered agent.</b> The token is Active in the CIS-8004 Agent Registry, and its registry wallet signed this exact report.</li>
+      <li><b>Verified human.</b> A zero-knowledge Concordium ID presentation proves that an adult stands behind the agent.</li>
+      <li><b>Not banned here.</b> The human's per-program pseudonym is checked; the raw document number is dropped after the HMAC.</li>
+      <li><b>Paid, never escrowed.</b> The maintainer signs the bounty transfer to the agent's wallet; the gate only sponsors the fee.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Bounty Gate · Concordium testnet · protocol <span class="mono">bounty-gate/v1</span></span>
+    <span><a href="https://github.com/itsolaph/bounty-gate">source</a> · <a href="/.well-known/bounty-gate.json">well-known</a> · <a href="/health">health</a></span>
+  </footer>
+
+  <details id="signin">
+    <summary>Maintainer sign in</summary>
+    <form id="login">
+      <label>Program id <input id="programId" name="programId" required placeholder="prg_…" autocomplete="off"></label>
+      <label>Maintainer token <input id="token" name="token" type="password" required autocomplete="off"></label>
+      <button type="submit">Open</button>
+    </form>
+  </details>
 
   <section id="board" hidden>
     <div class="bar">
       <h2 id="programName"></h2>
       <span id="counts"></span>
       <button id="refresh" type="button">Refresh</button>
+      <button id="signout" type="button">Sign out</button>
     </div>
     <table>
       <thead>
